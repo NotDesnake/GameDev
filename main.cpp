@@ -24,21 +24,20 @@ Texture2D InitTexture(const char *path) {
 
 void SwitchScreenMode(int &monitor) {
     float windowRatio = 0.7f;
-    if(isFullScreen) {
-        ToggleBorderlessWindowed();
-        RestoreWindow();
+    ToggleBorderlessWindowed();
+    if(!IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE)) {
 
         int windowModeWidth = (int)(GetMonitorWidth(monitor) * windowRatio);
         int windowModeHeight = (int)(GetMonitorHeight(monitor) * windowRatio);
 
-        SetWindowSize(windowModeWidth, windowModeHeight);
         int posX = (GetMonitorWidth(monitor) - windowModeWidth)/2;
         int posY = (GetMonitorHeight(monitor) - windowModeHeight)/2;
 
+        ClearWindowState(FLAG_WINDOW_UNDECORATED);
+        SetWindowSize(windowModeWidth, windowModeHeight);
         SetWindowPosition(posX, posY);
         isFullScreen = false;
     }
-    else {ToggleBorderlessWindowed();}
 }
 
 int main() {
@@ -103,11 +102,20 @@ int main() {
     int tileSize = static_cast<int>(GrassTileTexture.width * scale);
 
     // == CAMERA == 
+    const float BASE_WIDTH = 1920.0f;
+    const float BASE_HEIGHT = 1080.0f;
+
+    float zoom = 1.5f;
+    
+    float kx = static_cast<float>(BASE_WIDTH / GetMonitorWidth(monitor));
+    float ky = static_cast<float>(BASE_HEIGHT / GetMonitorHeight(monitor));
+    float k = std::sqrt(kx * ky);
+
     Camera2D camera;
     camera.offset = {static_cast<float>(WindowWidth/2), static_cast<float>(WindowHeight/2)};
     camera.target = {static_cast<float>(player.x+16), static_cast<float>(player.y+16)};
     camera.rotation = 0;
-    camera.zoom = 1.5f;
+    camera.zoom = zoom * k;
 
     float camX = player.x;
     float camY = player.y;
@@ -162,6 +170,11 @@ int main() {
         camY += dy * smoothnessCf;
         camera.target.x = camX;
         camera.target.y = camY;
+
+        kx = static_cast<float>(GetScreenWidth() / BASE_WIDTH);
+        ky = static_cast<float>(GetScreenHeight() / BASE_HEIGHT);
+        k = std::sqrt(kx * ky);
+        camera.zoom = zoom * k;
         
         for(auto &w : walls) {
             if(w.isTrigger == false) {continue;}
