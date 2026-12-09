@@ -11,7 +11,7 @@
 #include <cctype>
 #include <raymath.h>
 bool isHitboxShow = false;
-
+bool isFullScreen = true;
 
 Texture2D InitTexture(const char *path) {
     Texture2D texture = LoadTexture(path);
@@ -22,6 +22,24 @@ Texture2D InitTexture(const char *path) {
     return texture;
 }
 
+void SwitchScreenMode(int &monitor) {
+    float windowRatio = 0.7f;
+    if(isFullScreen) {
+        ToggleBorderlessWindowed();
+        RestoreWindow();
+
+        int windowModeWidth = (int)(GetMonitorWidth(monitor) * windowRatio);
+        int windowModeHeight = (int)(GetMonitorHeight(monitor) * windowRatio);
+
+        SetWindowSize(windowModeWidth, windowModeHeight);
+        int posX = (GetMonitorWidth(monitor) - windowModeWidth)/2;
+        int posY = (GetMonitorHeight(monitor) - windowModeHeight)/2;
+
+        SetWindowPosition(posX, posY);
+        isFullScreen = false;
+    }
+    else {ToggleBorderlessWindowed();}
+}
 
 int main() {
 
@@ -32,32 +50,35 @@ int main() {
         return 1;
     }
 
-    const int fps = 60;
     float scale = 2.2f;
     const float exp_sm = 5;
 
     float dirX=0;
     float dirY=0;
 
+    // === Window setting ===
+
+    int monitor = GetCurrentMonitor();
     unsigned int WindowWidth = 1920; 
     unsigned int WindowHeight = 1080;
 
-    std::vector<Collider> walls = {Collider(100, 100, 100, 100, false), Collider(200, 200, 300, 300,true)};
-
     SetConfigFlags(FLAG_VSYNC_HINT);
-    InitWindow(WindowWidth, WindowHeight, "Game");
-    // SetTargetFPS(fps); 
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    InitWindow(WindowWidth,WindowHeight , "Game");
+    WindowWidth = GetMonitorWidth(monitor);
+    WindowHeight = GetMonitorHeight(monitor);
+    ToggleBorderlessWindowed();
+
     if(!IsWindowReady()) {
         std::cout << "Window not initialized!";
         return 1;
     }
 
+    // == TEXTURE == 
 
     Player player;
     player.LoadPlayerTexture("assets/main_hero.png");
     if(player.playerTexture.id == 0) {return 1;}
-
-    // == TEXTURE == 
 
     Texture2D GrassTileTexture = InitTexture("assets/GrassTile.png");
     Texture2D SandTileTexture = InitTexture("assets/SandTile.png");
@@ -91,6 +112,8 @@ int main() {
     float camX = player.x;
     float camY = player.y;
 
+    std::vector<Collider> walls = {Collider(100, 100, 100, 100, false), Collider(200, 200, 300, 300,true)};
+
     walls[1].onEnter = [](Collider&) {std::cout << "on enter\n";};
     walls[1].onExit = [](Collider&) {std::cout << "on exit\n";};
 
@@ -108,6 +131,12 @@ int main() {
         if(IsKeyDown(KEY_S)) {dirY+=1;}
         if(IsKeyDown(KEY_A)) {dirX-=1; GazeDirection = -1;}
         if(IsKeyDown(KEY_D)) {dirX+=1; GazeDirection = 1;}
+
+        if(IsKeyPressed(KEY_F11)) {SwitchScreenMode(monitor);}
+
+        if (IsWindowResized()) {
+            camera.offset = { GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
+        }
 
         float vector_len = sqrt(dirX * dirX + dirY * dirY);
         if(vector_len > 0) {
