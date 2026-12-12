@@ -10,15 +10,16 @@
 #include <string>
 #include <cctype>
 #include <raymath.h>
+
+// Debug
 bool isHitboxShow = false;
-bool isFullScreen = true;
 
 Texture2D InitTexture(const char *path) {
     Texture2D texture = LoadTexture(path);
     if(texture.id == 0) {
         std::cout << "Failed to load texture: " << path;
     }
-    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(texture, TEXTURE_FILTER_POINT);
     return texture;
 }
 
@@ -36,7 +37,6 @@ void SwitchScreenMode(int &monitor) {
         ClearWindowState(FLAG_WINDOW_UNDECORATED);
         SetWindowSize(windowModeWidth, windowModeHeight);
         SetWindowPosition(posX, posY);
-        isFullScreen = false;
     }
 }
 
@@ -56,14 +56,13 @@ int main() {
     float dirY=0;
 
     // === Window setting ===
-
-    int monitor = GetCurrentMonitor();
     unsigned int WindowWidth = 1920; 
     unsigned int WindowHeight = 1080;
 
     SetConfigFlags(FLAG_VSYNC_HINT);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(WindowWidth,WindowHeight , "Game");
+    int monitor = GetCurrentMonitor();
     WindowWidth = GetMonitorWidth(monitor);
     WindowHeight = GetMonitorHeight(monitor);
     ToggleBorderlessWindowed();
@@ -76,8 +75,7 @@ int main() {
     // == TEXTURE == 
 
     Player player;
-    player.LoadPlayerTexture("assets/main_hero.png");
-    if(player.playerTexture.id == 0) {return 1;}
+    player.idle.Load("assets/hero_idle.png", 4, 0.25f);
 
     Texture2D GrassTileTexture = InitTexture("assets/GrassTile.png");
     Texture2D SandTileTexture = InitTexture("assets/SandTile.png");
@@ -208,9 +206,9 @@ int main() {
 
         for(auto &w : walls) { DrawRectangleRec(w.At(0,0), WHITE); }
 
-        //Draws the player texture, depending on the direction 
-        if(GazeDirection == -1) {DrawTexturePro(player.playerTexture, {0,0,static_cast<float>(-player.playerTexture.width), static_cast<float>(player.playerTexture.height)}, {player.x,player.y,static_cast<float>(player.playerTexture.width * scale), static_cast<float>(player.playerTexture.height * scale)},{0,0}, 0, WHITE);}
-        else {DrawTexturePro(player.playerTexture, {0,0,static_cast<float>(player.playerTexture.width), static_cast<float>(player.playerTexture.height)}, {player.x,player.y,static_cast<float>(player.playerTexture.width * scale), static_cast<float>(player.playerTexture.height * scale)},{0,0}, 0, WHITE);}
+        //Draws the player texture with animation
+        player.idle.Update(deltaTime);
+        player.idle.Draw({player.x, player.y,((float)player.idle.animTexture.width/4) * scale,(float)player.idle.animTexture.height * scale}, GazeDirection);
 
 
         if(isHitboxShow) {
@@ -220,7 +218,7 @@ int main() {
         EndMode2D();
         EndDrawing();
     }
-    player.Unload();
+    player.idle.Unload();
     UnloadTexture(SandTileTexture);
     UnloadTexture(WaterTileTexture);
     UnloadTexture(GrassTileTexture);
