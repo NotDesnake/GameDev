@@ -32,13 +32,10 @@ struct Animation {
     }
 
     void Draw(Rectangle dest, int GazeDirection) {
-        Rectangle source = {(float)frameNum * (animTexture.width/framesQuantity),0,(float)animTexture.width/framesQuantity, (float)animTexture.height};
-        if(GazeDirection == 1) {
+        float frameWidth = static_cast<float>(animTexture.width) / framesQuantity;
+        float srcWidth = (GazeDirection == 1) ? frameWidth : -frameWidth;
+        Rectangle source = {frameNum * frameWidth,0,srcWidth, (float)animTexture.height};
         DrawTexturePro(animTexture, source, dest,{0,0},0,WHITE);
-        } 
-        else {
-            DrawTexturePro(animTexture, {(float)frameNum * (animTexture.width/framesQuantity),0,-((float)animTexture.width/framesQuantity), (float)animTexture.height}, dest,{0,0},0,WHITE);
-        }
     }
 
     void Unload() {
